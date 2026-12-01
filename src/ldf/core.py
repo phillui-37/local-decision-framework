@@ -27,7 +27,7 @@ def _git_dirty():
 def _git_revision():
  try:
   root=pathlib.Path(__file__).resolve().parents[2]
-  return subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],stderr=subprocess.DEVNULL,text=True).strip()
+  return subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],stdin=subprocess.DEVNULL,stderr=subprocess.DEVNULL,text=True).strip()
  except (OSError,subprocess.CalledProcessError): return None
 def _package_version():
  try: return version('local-decision-framework')
