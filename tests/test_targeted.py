@@ -413,15 +413,18 @@ class Battery(unittest.TestCase):
    row=json.loads(pathlib.Path(d,'receipts.jsonl').read_text())
    self.assertEqual(row['token_usage'],{'total_tokens':17}); self.assertTrue(row['http_attempted'])
  def test_receipt_provenance_uses_repository_revision(self):
-  with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'LDF_DATA_DIR':d},clear=True):
-   judge({'claim':'x','evidence':[]})
-   row=json.loads(pathlib.Path(d,'receipts.jsonl').read_text())
-   revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
-   self.assertEqual(row['git_revision'],revision)
-   from importlib.metadata import PackageNotFoundError, version
-   try: installed=version('local-decision-framework')
-   except PackageNotFoundError: installed=None
-   self.assertEqual(row['package_version'],installed)
+  with tempfile.TemporaryDirectory() as d:
+   # Clearing the environment drops PATH, which Windows needs to locate git.
+   env={'LDF_DATA_DIR':d,'PATH':os.environ['PATH'],**({'SystemRoot':os.environ['SystemRoot']} if 'SystemRoot' in os.environ else {})}
+   with patch.dict(os.environ,env,clear=True):
+    judge({'claim':'x','evidence':[]})
+    row=json.loads(pathlib.Path(d,'receipts.jsonl').read_text())
+    revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    self.assertEqual(row['git_revision'],revision)
+    from importlib.metadata import PackageNotFoundError, version
+    try: installed=version('local-decision-framework')
+    except PackageNotFoundError: installed=None
+    self.assertEqual(row['package_version'],installed)
  def test_battery_failure_propagates_per_claim(self):
   from ldf.core import judge_claims
   Fake.mode='failure'

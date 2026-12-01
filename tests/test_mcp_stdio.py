@@ -73,7 +73,17 @@ class WindowsMcpStdioTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as data_dir:
             env = dict(os.environ, PYTHONPATH=str(root / "src"), LDF_DATA_DIR=data_dir)
             asyncio.run(exercise(env))
-            self.assertTrue((Path(data_dir) / "receipts.jsonl").is_file())
+            receipts = Path(data_dir) / "receipts.jsonl"
+            self.assertTrue(receipts.is_file())
+            # The receipt proves git ran inside the MCP server without
+            # inheriting its stdio pipe.
+            last = json.loads(receipts.read_text().splitlines()[-1])
+            self.assertEqual(
+                last["git_revision"],
+                subprocess.check_output(
+                    ["git", "-C", str(root), "rev-parse", "HEAD"], text=True
+                ).strip(),
+            )
 
 
 if __name__ == "__main__":
